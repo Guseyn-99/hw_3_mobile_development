@@ -1,0 +1,85 @@
+package com.example.practicethree  // объявляет пакет, в котором находится класс
+
+import android.os.Bundle         // для сохранения состояния активности
+import android.widget.SeekBar    // виджет-ползунок
+import androidx.appcompat.app.AppCompatActivity           // базовая активность для обратной совместимости
+import com.example.practicethree.databinding.ActivityMainBinding   // сгенерированный View Binding класс для activity_main.xml
+import java.text.NumberFormat    // форматирование чисел (валюты)
+
+class MainActivity : AppCompatActivity() {    // наследуемся от AppCompatActivity
+
+    // 1. Инициализация View Binding
+    private lateinit var binding: ActivityMainBinding   // объявляем переменную binding типа ActivityMainBinding
+    // Ключевое слово lateinit означает, что переменная будет проинициализирована позже
+
+    override fun onCreate(savedInstanceState: Bundle?) {  // метод, вызываемый при создании активности
+        super.onCreate(savedInstanceState)                // Вызов super обязателен
+        binding = ActivityMainBinding.inflate(layoutInflater)   // Создаём экземпляр ActivityMainBinding, вызывая метод inflate.
+        // Он "надувает" layout XML и создаёт объект со ссылками на все View.
+        setContentView(binding.root) // Устанавливаем корневой элемент (root) из binding как содержимое экрана
+
+        setupSeekBar()  //Вызываем пользовательские функции для настройки SeekBar и кнопок
+        setupButtons()
+    }
+
+    private fun setupSeekBar() {          // Метод настраивает слушатель для ползунка скидки
+        // 2. Настройка SeekBar для выбора скидки
+        binding.discountSeekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            // Устанавливаем анонимный объект, реализующий интерфейс OnSeekBarChangeListener
+
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                binding.discountPercentageLabel.text = "Скидка: $progress%"
+            }
+            // Переопределяем метод, который вызывается при каждом изменении позиции ползунка
+            // progress – текущее значение (0–50, т.к. max="50" в XML)
+            // Обновляем текст TextView, отображая текущую скидку
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        // Пустые переопределения – мы не используем начало и конец касания, но должны их реализовать, т.к. интерфейс требует
+    }
+
+    private fun setupButtons() {
+        // 3. Настройка кнопок "Рассчитать" и "Сброс"
+        binding.calculateButton.setOnClickListener {
+            calculate()
+        }  // На кнопку " Рассчитать" вешаем слушатель клика, который вызывает функцию calculate()
+
+        binding.resetButton.setOnClickListener {
+            reset()
+        }   // Аналогично для кнопки "Сброс" – вызываем reset()
+    }
+
+    private fun calculate() {  // Вызывается при нажатии "Рассчитать". Выполняет вычисления и обновляет UI
+        val priceString = binding.priceInput.text.toString()   // Достаём введённый текст из TextInputEditText.
+        // binding.priceInput – это ссылка на поле ввода. text – это Editable, преобразуем в String
+
+        // 4. Улучшенная валидация
+        if (priceString.isEmpty()) {
+            binding.priceInput.error = "Введите сумму счета"
+            return
+        } else {
+            binding.priceInput.error = null
+        }   // если поле пустое, устанавливаем ошибку (она отобразится внутри TextInputLayout) и выходим из метода. Иначе сбрасываем ошибку
+
+        val price = priceString.toDouble()    // Преобразуем строку в число типа Double
+        val discountPercent = binding.discountSeekbar.progress  // Получаем текущее значение ползунка (0–50)
+
+        val savedAmount = price * (discountPercent / 100.0)  // Вычисляем сумму скидки и итоговую цену
+        val finalPrice = price - savedAmount // деление на 100.0 даёт результат с плавающей точкой, иначе при целочисленном делении было бы 0 для процентов < 100
+
+        val currencyFormat = NumberFormat.getCurrencyInstance()  // Создаём форматтер валюты для текущей локали. На устройстве с русской локалью он будет добавлять "₽"
+        binding.savedAmountText.text = "Вы сэкономили: ${currencyFormat.format(savedAmount)}"
+        binding.finalPriceText.text = "Итоговая цена: ${currencyFormat.format(finalPrice)}"
+    }  // Форматируем числа как валюту и вставляем строки в соответствующие TextView
+
+    private fun reset() {   // вызывается при нажатии "Сброс
+        // 5. Логика для кнопки "Сброс"
+        binding.priceInput.text?.clear()   // очищаем текстовое поле.
+        binding.priceInput.error = null    // убираем сообщение об ошибке, если оно было
+        binding.discountSeekbar.progress = 15  // cбрасываем ползунок на значение 15%
+        binding.savedAmountText.text = ""
+        binding.finalPriceText.text = ""
+    }  // Очищаем тексты с результатами, чтобы они исчезли с экрана
+}
